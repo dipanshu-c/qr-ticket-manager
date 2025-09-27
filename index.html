@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Ticket Manager - Rang Raas</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body>
+    <!-- Login View -->
+    <div id="login-view" class="view">
+        <div class="login-container">
+            <div class="login-card card">
+                <div class="login-header">
+                    <h1>🎭 Rang Raas Admin</h1>
+                    <p>QR Ticket Management System</p>
+                </div>
+                <form id="login-form" class="login-form">
+                    <div class="form-group">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" id="username" class="form-control" value="admin" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" id="password" class="form-control" value="admin123" required>
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--full-width">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 id="page-title">Dashboard</h1>
+                <button id="logout-btn" class="btn btn--sm btn--outline">Logout</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view">
+                <div class="stats-grid">
+                    <div class="stat-card card">
+                        <div class="stat-icon">🎫</div>
+                        <div class="stat-number" id="total-tickets">0</div>
+                        <div class="stat-label">Total Tickets</div>
+                    </div>
+                    <div class="stat-card card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-number" id="used-tickets">0</div>
+                        <div class="stat-label">Used</div>
+                    </div>
+                    <div class="stat-card card">
+                        <div class="stat-icon">⏳</div>
+                        <div class="stat-number" id="unused-tickets">0</div>
+                        <div class="stat-label">Unused</div>
+                    </div>
+                    <div class="stat-card card">
+                        <div class="stat-icon">⚠️</div>
+                        <div class="stat-number" id="flagged-tickets">0</div>
+                        <div class="stat-label">Flagged</div>
+                    </div>
+                </div>
+
+                <div class="event-info card">
+                    <h3>📅 Event Details</h3>
+                    <div class="event-details">
+                        <p><strong>Event:</strong> <span id="event-name">Rang Raas - Dandiya Night</span></p>
+                        <p><strong>Date:</strong> <span id="event-date">September 29, 2025</span></p>
+                        <p><strong>Time:</strong> <span id="event-time">4:00 PM - 8:00 PM</span></p>
+                        <p><strong>Venue:</strong> <span id="event-location">College Auditorium</span></p>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <button id="quick-scan" class="btn btn--primary btn--full-width">📱 Quick Scan QR</button>
+                </div>
+            </div>
+
+            <!-- CSV Upload View -->
+            <div id="csv-upload-view" class="view hidden">
+                <div class="upload-section card">
+                    <h3>📂 Upload Attendee CSV</h3>
+                    <p class="text-secondary">Upload a CSV file with columns: name, mobile, email</p>
+                    <div class="upload-area">
+                        <input type="file" id="csv-file" accept=".csv" class="file-input">
+                        <label for="csv-file" class="file-label">
+                            <div class="upload-icon">📤</div>
+                            <div>Click to select CSV file</div>
+                        </label>
+                    </div>
+                    <button id="process-csv" class="btn btn--primary btn--full-width" disabled>Process CSV</button>
+                </div>
+
+                <div id="csv-preview" class="preview-section card hidden">
+                    <h4>📋 Data Preview</h4>
+                    <div id="preview-table"></div>
+                    <div class="preview-actions">
+                        <button id="confirm-upload" class="btn btn--primary">Confirm & Generate QR Codes</button>
+                        <button id="cancel-upload" class="btn btn--outline">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Email Template View -->
+            <div id="email-template-view" class="view hidden">
+                <div class="template-editor card">
+                    <h3>✉️ Email Template Editor</h3>
+                    <div class="form-group">
+                        <label for="email-subject" class="form-label">Subject Line</label>
+                        <input type="text" id="email-subject" class="form-control" placeholder="Your ticket for {eventName}">
+                    </div>
+                    <div class="form-group">
+                        <label for="email-body" class="form-label">Email Body</label>
+                        <textarea id="email-body" class="form-control" rows="12" placeholder="Enter email content..."></textarea>
+                    </div>
+                    <div class="template-help">
+                        <h4>Available Placeholders:</h4>
+                        <div class="placeholders">
+                            <span class="placeholder-tag">{name}</span>
+                            <span class="placeholder-tag">{email}</span>
+                            <span class="placeholder-tag">{eventName}</span>
+                            <span class="placeholder-tag">{eventDate}</span>
+                            <span class="placeholder-tag">{eventLocation}</span>
+                            <span class="placeholder-tag">{ticketId}</span>
+                        </div>
+                    </div>
+                    <div class="template-actions">
+                        <button id="save-template" class="btn btn--primary">Save Template</button>
+                        <button id="preview-email" class="btn btn--outline">Preview</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Email View -->
+            <div id="bulk-email-view" class="view hidden">
+                <div class="bulk-email-section card">
+                    <h3>📧 Send Bulk Emails</h3>
+                    <div class="email-stats">
+                        <p>Ready to send: <strong id="ready-count">0</strong> emails</p>
+                        <p>Template: <span id="current-template">Default</span></p>
+                    </div>
+                    <div class="bulk-actions">
+                        <button id="send-all-emails" class="btn btn--primary btn--full-width">Send All Emails</button>
+                        <button id="test-email" class="btn btn--outline">Send Test Email</button>
+                    </div>
+                </div>
+
+                <div id="email-progress" class="progress-section card hidden">
+                    <h4>📤 Sending Progress</h4>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <p id="progress-text">0/0 emails sent</p>
+                </div>
+            </div>
+
+            <!-- Ticket Management View -->
+            <div id="ticket-management-view" class="view hidden">
+                <div class="ticket-controls card">
+                    <div class="search-section">
+                        <input type="search" id="ticket-search" class="form-control" placeholder="Search by name or email...">
+                    </div>
+                    <div class="filter-section">
+                        <select id="status-filter" class="form-control">
+                            <option value="">All Status</option>
+                            <option value="unused">Unused</option>
+                            <option value="used">Used</option>
+                            <option value="flagged">Flagged</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="tickets-list" class="tickets-container">
+                    <!-- Tickets will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- QR Scanner View -->
+            <div id="qr-scanner-view" class="view hidden">
+                <div class="scanner-container">
+                    <div class="scanner-header card">
+                        <h3>📱 QR Code Scanner</h3>
+                        <p>Point camera at QR code to scan</p>
+                    </div>
+
+                    <div class="camera-container">
+                        <video id="scanner-video" autoplay muted playsinline></video>
+                        <div class="scanner-overlay">
+                            <div class="scanner-frame"></div>
+                        </div>
+                        <canvas id="scanner-canvas" class="hidden"></canvas>
+                    </div>
+
+                    <div class="scanner-controls">
+                        <button id="start-camera" class="btn btn--primary">Start Camera</button>
+                        <button id="stop-camera" class="btn btn--outline">Stop Camera</button>
+                    </div>
+
+                    <div id="scan-result" class="scan-result card hidden">
+                        <!-- Scan results will appear here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan History View -->
+            <div id="scan-history-view" class="view hidden">
+                <div class="history-controls card">
+                    <h3>📜 Scan History</h3>
+                    <div class="history-filters">
+                        <select id="history-filter" class="form-control">
+                            <option value="">All Scans</option>
+                            <option value="valid">Valid Scans</option>
+                            <option value="duplicate">Duplicate Scans</option>
+                            <option value="invalid">Invalid Scans</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="history-list" class="history-container">
+                    <!-- History items will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="settings-view" class="view hidden">
+                <div class="settings-section card">
+                    <h3>⚙️ Event Settings</h3>
+                    <div class="form-group">
+                        <label for="settings-event-name" class="form-label">Event Name</label>
+                        <input type="text" id="settings-event-name" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="settings-event-date" class="form-label">Event Date</label>
+                        <input type="text" id="settings-event-date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="settings-event-time" class="form-label">Event Time</label>
+                        <input type="text" id="settings-event-time" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="settings-event-location" class="form-label">Event Location</label>
+                        <input type="text" id="settings-event-location" class="form-control">
+                    </div>
+                    <button id="save-settings" class="btn btn--primary">Save Settings</button>
+                </div>
+
+                <div class="data-management card">
+                    <h4>📊 Data Management</h4>
+                    <div class="data-actions">
+                        <button id="export-tickets" class="btn btn--outline">Export Tickets</button>
+                        <button id="export-history" class="btn btn--outline">Export History</button>
+                        <button id="clear-data" class="btn" style="background: var(--color-error); color: white;">Clear All Data</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-view="dashboard-view">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-label">Dashboard</div>
+            </button>
+            <button class="nav-item" data-view="csv-upload-view">
+                <div class="nav-icon">📂</div>
+                <div class="nav-label">Upload</div>
+            </button>
+            <button class="nav-item" data-view="qr-scanner-view">
+                <div class="nav-icon">📱</div>
+                <div class="nav-label">Scanner</div>
+            </button>
+            <button class="nav-item" data-view="ticket-management-view">
+                <div class="nav-icon">🎫</div>
+                <div class="nav-label">Tickets</div>
+            </button>
+            <button class="nav-item" data-view="settings-view">
+                <div class="nav-icon">⚙️</div>
+                <div class="nav-label">More</div>
+            </button>
+        </nav>
+
+        <!-- Floating Action Menu -->
+        <div class="fab-container">
+            <button id="fab-main" class="fab">
+                <div class="fab-icon">+</div>
+            </button>
+            <div id="fab-menu" class="fab-menu hidden">
+                <button class="fab-item" data-view="email-template-view">
+                    <div class="fab-icon">✉️</div>
+                    <div class="fab-label">Email Template</div>
+                </button>
+                <button class="fab-item" data-view="bulk-email-view">
+                    <div class="fab-icon">📧</div>
+                    <div class="fab-label">Bulk Email</div>
+                </button>
+                <button class="fab-item" data-view="scan-history-view">
+                    <div class="fab-icon">📜</div>
+                    <div class="fab-label">Scan History</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for ticket details -->
+    <div id="ticket-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 id="modal-title">Ticket Details</h4>
+                <button id="close-modal" class="modal-close">&times;</button>
+            </div>
+            <div id="modal-body" class="modal-body">
+                <!-- Modal content populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Override Modal -->
+    <div id="status-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>Change Ticket Status</h4>
+                <button id="close-status-modal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to change the status of this ticket?</p>
+                <div id="status-options">
+                    <button class="btn btn--primary" data-status="unused">Mark as Unused</button>
+                    <button class="btn" style="background: var(--color-success); color: white;" data-status="used">Mark as Used</button>
+                    <button class="btn" style="background: var(--color-warning); color: white;" data-status="flagged">Mark as Flagged</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
